@@ -1,0 +1,17 @@
+numpy
+pandas
+scipy
+scikit-learn
+matplotlib
+seaborn
+networkx
+fastapi
+uvicorn
+pydantic
+requests
+python-dotenv
+jupyter
+ipykernel
+pytest
+httpx
+joblib
