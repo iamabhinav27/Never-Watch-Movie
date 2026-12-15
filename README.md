@@ -71,9 +71,9 @@ The platform combines content-based filtering, preference-based recommendations,
 
 ## Development Roadmap
 
-- [x] Stage 1 — Project planning and environment setup (local foundation)
-- [ ] Stage 2 — Dataset collection
-- [ ] Stage 3 — Data preprocessing and exploratory analysis
+- [x] Stage 1 — Project planning and environment setup
+- [x] Stage 2 — Dataset collection
+- [x] Stage 3 — Data preprocessing and exploratory analysis
 - [ ] Stage 4 — Recommendation engine
 - [ ] Stage 5 — Graph engine
 - [ ] Stage 6 — Backend development
