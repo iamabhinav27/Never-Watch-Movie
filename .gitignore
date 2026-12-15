@@ -10,6 +10,11 @@ __pycache__/
 # Jupyter Notebook
 .ipynb_checkpoints/
 
+# Backup files
+*_backup.ipynb
+*_backup.py
+*.bak
+
 # Environment variables and API keys
 .env
 .env.*
@@ -26,9 +31,17 @@ data/raw/*
 data/processed/*
 !data/processed/.gitkeep
 
+# Private graph artifacts
+data/processed/graph/neighbors_internal.json
+
 # Generated ML models
 *.pkl
 *.joblib
+*.npy
+*.npz
+*.pt
+*.pth
+*.safetensors
 
 # IDE configuration
 .vscode/
