@@ -1,4 +1,5 @@
-# Python virtual environment
+
+# Python virtual environments
 .venv/
 venv/
 
@@ -15,12 +16,12 @@ __pycache__/
 *_backup.py
 *.bak
 
-# Environment variables and API keys
+# Environment variables and API credentials
 .env
 .env.*
 !.env.example
 
-# Node.js
+# Node.js and frontend build files
 node_modules/
 dist/
 build/
@@ -28,11 +29,12 @@ build/
 # Movie datasets
 data/raw/*
 !data/raw/.gitkeep
+
 data/processed/*
 !data/processed/.gitkeep
 
 # Private graph artifacts
-data/processed/graph/neighbors_internal.json
+**/neighbors_internal.json
 
 # Generated ML models
 *.pkl
@@ -42,6 +44,12 @@ data/processed/graph/neighbors_internal.json
 *.pt
 *.pth
 *.safetensors
+
+# Generated graph outputs
+outputs/graphs/
+
+# Local project archives
+recommendation_engine.zip
 
 # IDE configuration
 .vscode/

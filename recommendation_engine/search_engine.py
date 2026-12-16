@@ -38,6 +38,9 @@ class MovieSearchEngine:
         self._rows = []
         for row in self.movies.to_dict('records'):
             aliases = {normalize_title(row[k]) for k in ('title','original_title') if k in row and pd.notna(row[k])}
+            # Verified title variants tied to the film's stable TMDB identifier.
+            variants = {671: ("Harry Potter and the Philosopher's Stone", "Harry Potter and the Sorcerer's Stone"), 20453: ("3 Idiots", "Three Idiots")}
+            aliases.update(normalize_title(t) for t in variants.get(int(row['tmdb_id']), ()))
             aliases.discard('')
             self._rows.append((row, aliases))
 
@@ -80,7 +83,8 @@ class MovieSearchEngine:
                 score=max(SequenceMatcher(None,q,a,autojunk=False).ratio() for a in aliases)
                 if score>=.80:
                     approximate.append((2,score,row,'fuzzy'))
-        matches = direct if direct else approximate
+        exact = [item for item in direct if item[0] == 0]
+        matches = exact if exact else (direct if direct else approximate)
         matches.sort(key=lambda x:(x[0],-x[1],str(x[2]['title']).casefold(),int(x[2]['movie_id'])))
         visible=[]
         for _,score,row,kind in matches:
