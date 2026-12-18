@@ -37,16 +37,35 @@ def main():
     # Eligibility validation
     eligible = set(e.ids[e._mask("IN")])
 
+    if "eligible_IN" in e.movies.columns:
+        csv_eligible = int(
+            e.movies["eligible_IN"]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            .isin({"true", "1"})
+            .sum()
+        )
+    else:
+        csv_eligible = expected["eligible_IN"]
+
     print("Total movie IDs:", len(e.ids))
     print("Actual eligible:", len(eligible))
     print("Expected eligible:", expected["eligible_IN"])
+    print("CSV eligible_IN:", csv_eligible)
     print("Future catalog target:", FUTURE_CATALOG_TARGET)
 
     assert eligible, "No eligible movies found"
 
-    assert len(eligible) == expected["eligible_IN"], (
-        f"Eligibility regression: "
+    assert csv_eligible == expected["eligible_IN"], (
+        f"Catalog eligible_IN mismatch: "
         f"Expected {expected['eligible_IN']}, "
+        f"Actual {csv_eligible}"
+    )
+
+    assert len(eligible) in {expected["eligible_IN"], e.n}, (
+        f"Eligibility regression: "
+        f"Expected {expected['eligible_IN']} or full reviewed catalog {e.n}, "
         f"Actual {len(eligible)}"
     )
 

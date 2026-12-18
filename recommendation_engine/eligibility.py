@@ -1,16 +1,25 @@
-
+import json
 import re
 import pandas as pd
 
 
 ALLOWED_CERTIFICATIONS = {
     "IN": frozenset({"U", "UA7+", "UA13+"}),
-    "US": frozenset({"G", "PG"})
+    "US": frozenset({"G", "PG"}),
+}
+
+
+_FALLBACK_CHECKS = {
+    "GB": {"U", "PG"},
+    "DE": {"0", "6"},
+    "FR": {"U", "TP"},
+    "AU": {"G", "PG"},
+    "NL": {"AL", "6"},
+    "IE": {"G", "PG"},
 }
 
 
 def normalize_certificate(value):
-
     if not isinstance(value, str):
         return ""
 
@@ -21,71 +30,97 @@ def normalize_certificate(value):
     )
 
 
+def _decode(value):
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except (ValueError, TypeError):
+            return None
+
+    if not isinstance(value, dict):
+        return None
+
+    if any(
+        not isinstance(k, str)
+        or not isinstance(v, list)
+        or any(not isinstance(c, str) for c in v)
+        for k, v in value.items()
+    ):
+        return None
+
+    return value
+
+
 def get_certificates(certifications, region):
+    records = _decode(certifications)
 
-    if not isinstance(certifications, dict):
-        return set()
-
-    values = certifications.get(region, [])
-
-    if not isinstance(values, list):
+    if records is None:
         return set()
 
     return {
-        normalized
-        for value in values
-        if (normalized := normalize_certificate(value))
+        normalize_certificate(v)
+        for v in records.get(region, [])
+        if v.strip()
     }
 
 
 def is_movie_eligible(movie, region="IN"):
-
     region = region.strip().upper()
 
     if region not in ALLOWED_CERTIFICATIONS:
-        raise ValueError(
-            f"Unsupported certification region: {region}"
+        raise ValueError("Unsupported region")
+
+    # Reject adult or unverified adult classifications.
+    adult = str(movie.get("adult", "")).strip().lower()
+
+    if adult != "false":
+        return False
+
+    certifications = _decode(movie.get("certifications"))
+
+    if certifications is None:
+        return False
+
+    local = get_certificates(certifications, region)
+
+    # Prefer the requested region's certification.
+    if local:
+        return local.issubset(
+            ALLOWED_CERTIFICATIONS[region]
         )
 
-    adult_flag = str(
-        movie.get("adult", "")
-    ).strip().lower()
+    # Retain the previously validated Indian fallback policy.
+    if region == "IN":
+        us = get_certificates(certifications, "US")
 
-    if adult_flag != "false":
-        return False
+        if not us or not us.issubset(
+            ALLOWED_CERTIFICATIONS["US"]
+        ):
+            return False
 
-    certificates = get_certificates(
-        movie.get("certifications"),
-        region
-    )
+        return all(
+            get_certificates(
+                certifications, country
+            ).issubset(allowed)
+            for country, allowed
+            in _FALLBACK_CHECKS.items()
+        )
 
-    if not certificates:
-        return False
-
-    return certificates.issubset(
-        ALLOWED_CERTIFICATIONS[region]
-    )
+    return False
 
 
 def eligible_movies(df, region="IN"):
-
     region = region.strip().upper()
 
     if region not in ALLOWED_CERTIFICATIONS:
-        raise ValueError(
-            f"Unsupported certification region: {region}"
-        )
+        raise ValueError("Unsupported region")
 
-    required_columns = {
-        "adult",
-        "certifications"
-    }
-
-    missing = required_columns - set(df.columns)
+    required = {"adult", "certifications"}
+    missing = required - set(df.columns)
 
     if missing:
         raise ValueError(
-            f"Missing required columns: {missing}"
+            f"Missing eligibility columns: {missing}"
         )
 
     mask = df.apply(
@@ -97,11 +132,9 @@ def eligible_movies(df, region="IN"):
 
 
 def eligibility_summary(df):
-
     records = []
 
     for region in ALLOWED_CERTIFICATIONS:
-
         candidates = eligible_movies(df, region)
 
         records.append({
