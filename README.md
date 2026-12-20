@@ -299,8 +299,6 @@ The chatbot has no external LLM API dependency, but Ollama and its downloaded mo
 
 ## Evaluation and validation
 
-### Historical Stage 4 offline evaluation
-
 The following are previously reported V1 held-out test results (559 evaluated users). They document selection of the hybrid blend; they are **not** fresh metrics for V2 or the current public candidate pool.
 
 | Model | Precision@10 | Recall@10 | NDCG@10 | Hit Rate@10 |
