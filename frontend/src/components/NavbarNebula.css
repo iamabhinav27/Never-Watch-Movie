@@ -1,0 +1,96 @@
+/* Separate secondary action, using the site's existing cyan / violet palette. */
+.nvm-nav .nvm-nav-actions {
+  flex-shrink: 0;
+}
+.nvm-nav .nvm-nebula-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: 8px;
+  min-height: 40px;
+  padding: 5px 13px 5px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(124, 211, 255, .39);
+  background: linear-gradient(120deg, rgba(44, 102, 150, .19), rgba(123, 77, 255, .13));
+  font: 700 11.5px/1.2 var(--nvm-display);
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  color: var(--nvm-ink);
+  white-space: nowrap;
+  transition: border-color .2s, background .2s, box-shadow .2s;
+}
+.nvm-nebula-action-icon {
+  width: 29px;
+  height: 29px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: var(--nvm-cyan);
+  background: rgba(124, 211, 255, .10);
+  border: 1px solid rgba(124, 211, 255, .20);
+}
+.nvm-nav .nvm-nebula-action:hover,
+.nvm-nav .nvm-nebula-action[aria-current="page"] {
+  color: #fff;
+  border-color: var(--nvm-cyan);
+  background: linear-gradient(120deg, rgba(44, 102, 150, .33), rgba(123, 77, 255, .23));
+  box-shadow: 0 0 18px rgba(124, 211, 255, .12);
+}
+.nvm-nav .nvm-nebula-action:focus-visible {
+  outline: 2px solid var(--nvm-cyan);
+  outline-offset: 3px;
+}
+.nvm-mobile-nebula-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nvm-mobile-nebula-link svg {
+  color: var(--nvm-cyan);
+}
+/* Reserve enough room for both desktop actions; keep chat directly accessible on mobile. */
+@media (max-width: 1180px) {
+  .nvm-nav .nvm-nav-links,
+  .nvm-nav .nvm-nav-cta {
+    display: none;
+  }
+  .nvm-nav .nvm-burger {
+    display: inline-grid;
+  }
+  .nvm-nav .nvm-mobile-nav {
+    display: flex;
+  }
+}
+@media (max-width: 520px) {
+  .nvm-nav .nvm-nav-inner {
+    gap: 8px;
+  }
+  .nvm-nav .nvm-brand {
+    font-size: clamp(11px, 3.15vw, 15px);
+    gap: 6px;
+  }
+  .nvm-nav .nvm-brand svg {
+    width: 27px;
+    height: 27px;
+    flex-shrink: 0;
+  }
+  .nvm-nav .nvm-nav-actions {
+    gap: 6px;
+  }
+  .nvm-nav .nvm-nebula-action {
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+  .nvm-nebula-action-label {
+    display: none;
+  }
+  .nvm-nebula-action-icon {
+    border: 0;
+    background: transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nvm-nav .nvm-nebula-action { transition: none; }
+}

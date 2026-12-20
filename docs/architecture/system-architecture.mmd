@@ -1,0 +1,109 @@
+%% GitDiagram-inspired repository architecture — updated for Stage 8
+flowchart TD
+
+    Viewer(("Viewer"))
+
+    subgraph Frontend["Discovery frontend · React + TypeScript"]
+        App["Application routes<br/>App.tsx"]
+        Search["Title search and results<br/>GlassSearchBar / SearchResultsPage"]
+        Questionnaire["Preference questionnaire and results<br/>QuestionnairePage / RecommendationResultsPage"]
+        Universe["Movie Universe explorer<br/>UniversePage.tsx"]
+        ChatUI["Nebula AI chat<br/>ChatPage.tsx"]
+        Cards["Movie cards and details<br/>MovieCard / MovieDetailsPage"]
+        Explanation["Graph explanations<br/>ExplanationPanel.tsx"]
+        Context["Live API context<br/>ApiModeContext.tsx"]
+        Client["Movie API client<br/>liveMovieApi.ts"]
+        Contract["API contract and movie types<br/>movieApi.ts / movie.ts"]
+        ChatClient["Chat HTTP client<br/>chatApi.ts"]
+        Canvas["Cytoscape.js graph renderer"]
+    end
+
+    subgraph API["Backend · FastAPI"]
+        Main["API application and startup<br/>backend/main.py"]
+        Movies["Movie and search router<br/>routers/movies.py"]
+        Recs["Recommendation router<br/>routers/recommendations.py"]
+        Graph["Graph router and GraphService<br/>routers/graph.py"]
+        Chat["Nebula AI router<br/>routers/chat.py"]
+    end
+
+    subgraph AI["Nebula AI · recommendation_engine/chatbot"]
+        Parse["Deterministic preference parser<br/>intent_parser.py"]
+        Session["Bounded conversation context<br/>conversation.py"]
+        Queries["Catalog queries and comparisons<br/>movie_queries.py"]
+        Why["Grounded why / why-not explanations<br/>recommendation_explanation.py"]
+        Assist["Validated genre and mood inference<br/>ollama_intent.py"]
+        LLM["Local Ollama · Qwen3 4B Instruct<br/>Quantized Q4_K_M"]
+    end
+
+    subgraph Engine["Recommendation domain · Python ML"]
+        V2["V2 artifact loader and validation<br/>engine_v2.py"]
+        Core["Shared recommendation engine<br/>engine.py"]
+        Index["Title search index<br/>search_engine.py"]
+        Policy["Regional suitability policy<br/>eligibility.py"]
+        Content["Content-based and semantic scoring"]
+        CF["Collaborative and hybrid ranking"]
+        Pref["Questionnaire preference scoring"]
+    end
+
+    subgraph GraphDomain["Movie graph · runtime scripts"]
+        Build["Neighborhood payloads<br/>graph_expand_v2.py"]
+        Load["Validated graph loading<br/>demo_graph.py"]
+        Weights["Graph weighting and collection boost<br/>compare_graph_weights.py / graph_v3.py"]
+        Traverse["Snapshot, expansion and explanations<br/>finalize_stage5.py"]
+    end
+
+    subgraph Data["Local V2 artifacts · data/processed/v2"]
+        Catalog["Movie metadata and index<br/>7,219 stored movies"]
+        Features["TF-IDF matrices and plot embeddings<br/>7,219 × 384"]
+        Ratings["MovieLens training ratings<br/>76,229 interactions"]
+        Neighbors["Validated IN graph<br/>2,825 eligible candidates"]
+    end
+
+    Viewer --> App
+    App --> Search & Questionnaire & Universe & ChatUI & Cards
+    Search & Questionnaire --> Cards
+    Universe --> Canvas & Explanation
+    Search & Questionnaire & Universe & Cards --> Context
+    Context --> Client
+    Client --> Contract
+    ChatUI --> ChatClient
+    Context -.->|"base URL"| ChatClient
+    Client -->|"REST / JSON"| Main
+    ChatClient -->|"POST /chat/message"| Main
+
+    Main --> Movies & Recs & Graph & Chat
+    Main -->|"loads at startup"| V2
+    V2 --> Core
+    V2 -->|"validates and loads"| Catalog & Features & Ratings
+    Movies --> Index
+    Recs --> Core
+    Graph --> Core
+    Graph --> Build & Load & Traverse & Weights
+    Load --> Neighbors
+    Graph --> Policy
+    Index --> Policy
+    Core --> Index & Policy & Content & CF & Pref
+
+    Chat --> Parse & Session & Queries & Why
+    Chat -->|"optional AI assistance"| Assist
+    Assist <-->|"validated label inference"| LLM
+    Chat -->|"eligible ranked results"| Core
+    Chat --> Policy
+    Queries --> Index & Core
+    Why --> Session & Core
+
+    classDef toneNeutral fill:#3c425a,stroke:#575f7c,stroke-width:1.5px,color:#f2f1f7
+    classDef toneBlue fill:#3c425a,stroke:#575f7c,stroke-width:1.5px,color:#f2f1f7
+    classDef toneAmber fill:#50443d,stroke:#6f5a49,stroke-width:1.5px,color:#f2f1f7
+    classDef toneMint fill:#354a48,stroke:#4d6860,stroke-width:1.5px,color:#f2f1f7
+    classDef toneRose fill:#503c4d,stroke:#715468,stroke-width:1.5px,color:#f2f1f7
+    classDef toneIndigo fill:#48405e,stroke:#65577f,stroke-width:1.5px,color:#f2f1f7
+    classDef toneTeal fill:#30464d,stroke:#49666e,stroke-width:1.5px,color:#f2f1f7
+
+    class Viewer toneNeutral
+    class App,Search,Questionnaire,Universe,ChatUI,Cards,Explanation,Context,Client,Contract,ChatClient,Canvas toneBlue
+    class Main,Movies,Recs,Graph,Chat toneAmber
+    class Parse,Session,Queries,Why,Assist,LLM toneIndigo
+    class V2,Core,Index,Policy,Content,CF,Pref toneMint
+    class Build,Load,Weights,Traverse toneRose
+    class Catalog,Features,Ratings,Neighbors toneTeal

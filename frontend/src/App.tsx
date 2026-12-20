@@ -4,6 +4,7 @@ import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
 import { ApiModeProvider } from "./context/ApiModeContext";
+import { ChatPage } from "./pages/ChatPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ExplorePage } from "./pages/ExplorePage";
 import { HomePage } from "./pages/HomePage";
@@ -37,6 +38,7 @@ export function AppRoutes() {
           <Route path="/recommendations" element={<RecommendationResultsPage />} />
           <Route path="/universe" element={<UniversePage />} />
           <Route path="/universe/:seedId" element={<UniversePage />} />
+          <Route path="/chat" element={<ChatPage />} />
           <Route path="/about" element={<AboutPage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
