@@ -1,4 +1,3 @@
-
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -9,6 +8,7 @@ from recommendation_engine.engine_v2 import V2RecommendationEngine
 from backend.routers.movies import router as movies_router
 from backend.routers.recommendations import router as recommendations_router
 from backend.routers.graph import router as graph_router, GraphService
+from backend.routers.chat import router as chat_router
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,6 +70,7 @@ app.add_middleware(
 app.include_router(movies_router)
 app.include_router(recommendations_router)
 app.include_router(graph_router)
+app.include_router(chat_router)
 
 
 # Homepage

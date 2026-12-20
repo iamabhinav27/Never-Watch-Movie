@@ -4,27 +4,74 @@
 
 **One movie. Endless connections.**
 
-An explainable, full-stack movie recommendation and discovery system that combines semantic machine learning, collaborative filtering, preference-based recommendations and interactive graph exploration.
+An explainable, full-stack movie recommendation and discovery system that combines semantic machine learning, collaborative filtering, preference-based recommendations, interactive graph exploration and conversational discovery with Nebula AI.
 
 ![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-API-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Cytoscape.js](https://img.shields.io/badge/Cytoscape.js-Graph-6D28D9)
-![Status](https://img.shields.io/badge/Status-Stage%207%20integrated-238636)
+![Ollama](https://img.shields.io/badge/Ollama-Qwen3%204B-111827)
+![Status](https://img.shields.io/badge/Status-Stage%208%20locally%20validated-238636)
 
-[Features](#key-features) · [Architecture](#system-architecture) · [Recommendation engine](#recommendation-engine) · [Evaluation](#evaluation-and-validation) · [Getting started](#getting-started) · [API](#api-reference) · [Roadmap](#development-roadmap)
+[Features](#key-features) · [Architecture](#system-architecture) · [Nebula AI](#nebula-ai) · [Recommendation engine](#recommendation-engine) · [Evaluation](#evaluation-and-validation) · [Getting started](#getting-started) · [API](#api-reference)
 
 </div>
 
 ---
 
+## Application preview
+
+### Home — cinematic discovery
+
+![Never Watch Movie homepage with its interactive Movie Universe wordmark, live search and Nebula AI navigation](docs/screenshots/home.webp)
+
+*Figure 1. The home page brings together title search, guided recommendations, graph exploration and the dedicated Nebula AI entry point.*
+
+### Find My Movie — AI discovery questionnaire
+
+![Questionnaire review page showing eight preference categories and the Get Recommendations action](docs/screenshots/questionnaire.webp)
+
+*Figure 2. Eight optional preference categories followed by a ninth review-and-launch step allow viewers to inspect and edit their selections before receiving recommendations.*
+
+### Movie Universe — interactive exploration
+
+![Movie Universe graph showing Spider-Man and its related movies with poster nodes and graph controls](docs/screenshots/movie-universe.webp)
+
+*Figure 3. The interactive graph connects a seed movie to related titles, with poster-based nodes, zoom, fit, reset and fullscreen controls. A genre-colored fallback remains visible if a poster cannot load.*
+
+### Nebula AI — conversational movie discovery
+
+![Nebula AI chat showing an animated adventure request, inferred preferences and grounded movie recommendations](docs/screenshots/nebula-ai.webp)
+
+*Figure 4. Nebula AI interprets a natural-language request, displays AI-inferred preferences and returns catalog-grounded movie recommendations with ranking scores, details, similarity and explanation actions.*
+
+### Explainable movie connections
+
+![Graph explanation panel showing six similarity components and their weighted contributions](docs/screenshots/graph-explanation.webp)
+
+*Figure 5. The explanation panel exposes feature similarities, effective weights and contributions rather than presenting a score without context.*
+
+See the [screenshot guide](docs/screenshots/README.md) for maintaining the gallery.
+
+## Contents
+
+- [Overview](#overview) · [Project at a glance](#project-at-a-glance) · [Key features](#key-features)
+- [System architecture](#system-architecture) · [Technology stack](#technology-stack) · [Data and preprocessing](#data-and-preprocessing)
+- [Recommendation engine](#recommendation-engine) · [Movie Universe](#movie-universe) · [Nebula AI](#nebula-ai)
+- [Evaluation and validation](#evaluation-and-validation) · [Project structure](#project-structure)
+- [Getting started](#getting-started) · [First-run verification](#first-run-verification) · [Example user journeys](#example-user-journeys)
+- [API reference](#api-reference) · [Running tests](#running-tests) · [Troubleshooting](#troubleshooting)
+- [Contributing](#contributing) · [Data attribution](#data-attribution)
+
 ## Overview
 
-Choosing what to watch can be difficult when a catalog offers many titles but little context about how movies are related. **Never Watch Movie** addresses this by providing two complementary discovery experiences:
+Choosing what to watch can be difficult when a catalog offers many titles but little context about how movies are related. **Never Watch Movie** addresses this by providing three complementary discovery experiences:
 
 - **Find My Movie:** A guided, eight-step questionnaire that recommends movies based on a viewer's preferences, without requiring an existing rating history.
 - **Movie Universe:** An interactive, multi-level graph that lets users navigate from one movie to related movies, expand branches and inspect the factors behind each connection.
+
+- **Nebula AI:** Natural-language movie discovery, preference refinement, similar-title searches, comparisons and contextual explanations grounded in catalog results.
 
 The application is a discovery and recommendation tool, not a streaming service. Its distinguishing feature is explainability: a user can inspect how plot, genre, keywords, director, cast and collection information contribute to a relationship.
 
@@ -46,6 +93,7 @@ The application is a discovery and recommendation tool, not a streaming service.
 | Movies without training ratings | 2,289 |
 | Maximum visible graph nodes | 100 |
 | Future stored catalog target | 10,000 |
+| Nebula AI live functional checks | 27/27 passed |
 
 > These figures come from the project's local V2 preprocessing and smoke-test reports. The full internal catalog is retained, while public-facing search, recommendations and graphs apply the project's regional suitability policy. Indexed records are not equivalent to user-visible candidates.
 
@@ -65,43 +113,17 @@ The application is a discovery and recommendation tool, not a streaming service.
 | Graph controls | Expand branches, inspect nodes and edges, zoom, pan, fit, reset and fullscreen. |
 | Explainability | Display feature similarity, effective weights and score contributions. |
 | Responsive UI | Dark Nebula visual theme, animated genre marquee, glass components and mobile navigation. |
+| Nebula AI | Local Qwen3 genre/mood assistance, temporary search context and grounded follow-up explanations. |
+| Response optimization | Bounded inference and embedding caches, timed requests and model keep-alive. |
 | Live API integration | FastAPI supplies real results; mock fixtures are restricted to automated testing. |
 
 Personalized recommendations use historical dataset user IDs for experimentation. User accounts, authentication and persistent application-level watch histories are not implemented.
 
 ## System architecture
 
-```mermaid
-flowchart TD
-    U["User"] --> UI["React + TypeScript frontend"]
-    UI --> API["FastAPI REST API"]
-    UI --> VIS["Cytoscape.js graph renderer"]
-    API --> SEARCH["Search and metadata service"]
-    API --> REC["Recommendation engine"]
-    API --> GRAPH["Movie Universe graph service"]
-    SEARCH --> POLICY["Regional suitability filtering"]
-    REC --> POLICY
-    GRAPH --> POLICY
-    SEARCH --> DATA["V2 movie metadata and title index"]
-    REC --> DATA
-    REC --> MODELS["TF-IDF and 384-d plot embeddings"]
-    REC --> RATINGS["MovieLens training interactions"]
-    GRAPH --> MODELS
-    GRAPH --> NEIGHBORS["Validated graph artifacts"]
-    POLICY --> OUT["Ranked movies and explainable graph results"]
-    OUT --> API
-```
+[![Never Watch Movie system architecture — frontend, API, Nebula AI, recommendation engine, graph and data layers](docs/architecture/system-architecture.png)](docs/architecture/system-architecture.png)
 
-### Application workflow
-
-1. Historical movie and rating data are matched with movie metadata.
-2. Preprocessing normalizes identifiers, structured metadata and certifications.
-3. Text and semantic features are generated; historical interaction data support collaborative scoring.
-4. The backend loads the aligned V2 artifacts and constructs search and recommendation services.
-5. The frontend sends a movie title or questionnaire preferences to the API.
-6. The engine scores relevant, eligible candidates and returns ranked results.
-7. The graph service creates and expands a bounded neighborhood, with feature-level explanations.
-8. The frontend displays the results and graph without retraining models at request time.
+[Mermaid source](docs/architecture/system-architecture.mmd)
 
 ## Technology stack
 
@@ -113,11 +135,11 @@ flowchart TD
 | Data processing | pandas, NumPy, SciPy |
 | Machine learning | scikit-learn, TF-IDF, cosine similarity, item-based collaborative filtering |
 | NLP | Sentence Transformers, all-MiniLM-L6-v2, PyTorch |
+| Conversational AI | Ollama, Qwen3 4B Instruct (Q4_K_M), deterministic preference parsing |
 | Data sources | MovieLens Latest Small, TMDB metadata |
 | Experimentation | Jupyter Notebook, Matplotlib, Seaborn, NetworkX |
 | Testing | unittest, HTTPX, TypeScript, Vitest, React Testing Library |
 | Version control | Git, GitHub |
-| Deployment | AWS (planned, Stage 8) |
 
 ## Data and preprocessing
 
@@ -254,6 +276,27 @@ If a base feature is missing, its weight is redistributed across available base 
 
 Graph candidates come from the previously validated graph artifacts and the engine catalog. The frontend does not invent connections or calculate replacement recommendation scores.
 
+## Nebula AI
+
+Nebula AI lets viewers describe what they want to watch in natural language, ask for similar movies, compare two titles, and request explanations of previous recommendations.
+
+- **Deterministic parsing:** Extract explicit genre, language, year, runtime, rating and mood preferences. Numerical filters are not delegated to the language model.
+- **Local LLM assistance:** Qwen3 4B Instruct, served by Ollama at loopback port 11434, can infer missing genre and mood labels. Structured output is validated against catalog-supported labels; invalid or unavailable inference falls back to the existing engine.
+- **Grounded discovery:** The V2 machine-learning engine ranks eligible movies using actual catalog features. Qwen3 does not generate arbitrary movie titles, scores or explanations.
+- **Temporary context:** Bounded in-memory sessions retain the most recent search preferences and ranked results. Explicit refinements preserve previous preferences; questions about earlier results use the stored result scores.
+- **Explainability:** The assistant can explain a selected result, the entire result list, and verified reasons a movie was not included. When the exact reason cannot be determined, it says so.
+- **Performance:** Successful validated inference and semantic embeddings use separate bounded caches (128 entries each, with 15-minute TTL); model keep-alive is 15 minutes. Ranking and eligibility validation still run for every new discovery request. Cached values are not full recommendation lists.
+
+The chatbot has no external LLM API dependency, but Ollama and its downloaded model are required for optional AI assistance. The deterministic engine remains available when inference fails. See [Nebula AI implementation and API guide](docs/NEBULA_AI.md).
+
+### Example chat requests
+
+- "English sci-fi movie under two hours after 2015 rated 7.5"
+- "Movies like Finding Nemo"
+- "Compare Finding Nemo vs Toy Story"
+- "Why did you recommend this movie?"
+- "Why did you not recommend Finding Nemo?"
+
 ## Evaluation and validation
 
 ### Historical Stage 4 offline evaluation
@@ -283,7 +326,37 @@ The selected 0.25 blend achieved validation Precision@10 = 0.05109, Recall@10 = 
 | TypeScript and production build | Passed locally |
 | Browser graph and poster verification | Manually checked |
 
-The reported test counts are development results, not a continuously running CI badge. The V2 held-out evaluation, strict eligibility regression assertions and a fresh production readiness audit remain to be verified. In particular, the existing V2 smoke test should be tightened to reject a runtime eligibility count that differs from the stored validated count before deployment.
+The reported test counts are development results, not a continuously running CI badge. The V2 smoke test was rerun after restoring the validated eligibility policy (2,825 actual and expected). Fresh V2 held-out evaluation and production readiness checks remain outstanding.
+
+### Nebula AI live functional evaluation
+
+Measured on the developer's actual V2 catalog (2,825 approved candidate IDs) and local Qwen3 model, using `scripts/evaluate_nebula.py`:
+
+| Category | Passed |
+|:--|--:|
+| Preference and numerical filters | 7/7 |
+| Input validation and error handling | 5/5 |
+| Genre and mood inference | 6/6 |
+| Catalog grounding and comparison | 3/3 |
+| Conversational context | 5/5 |
+| Repeated request parity and caching | 1/1 |
+| **Total** | **27/27** |
+
+The 100% is the pass rate of the defined cases, not general recommendation accuracy. The six inference cases check whether at least one expected label was inferred; they do not measure precision across all generated labels. Human relevance grading remains pending. The automated regression suite also passed 16/16 tests with simulated model outputs and a small fixture catalog; the frontend has previously passed 9/9 tests.
+
+### Measured chatbot latency
+
+Developer laptop: Intel Core i5-13420H, 16 GB nominal RAM, NVIDIA GeForce RTX 3050 Laptop GPU (6 GB). Qwen3 was observed fully GPU-offloaded. MiniLM query inference uses CPU.
+
+| Scenario | Measured response time |
+|:--|--:|
+| First cold request | 30,932.56 ms |
+| Identical repeat requests (mean of 2) | 37.05 ms |
+| New requests while models warm (mean of 2) | 733.95 ms |
+| Later repeat on evaluation prompt | 42.42 ms |
+| Median client latency across mixed evaluation workload | 70.34 ms |
+
+These are small local measurements, not production load-test or latency guarantees. The cold-start delay remains; production deployment should preload models and size resources appropriately.
 
 ## Project structure
 
@@ -291,13 +364,14 @@ The reported test counts are development results, not a continuously running CI 
 Never-Watch-Movie/
 ├── backend/
 │   ├── main.py
-│   ├── routers/                   # Movies, recommendations and graph
-│   └── tests/                     # Live API smoke test
+│   ├── routers/                   # Movies, recommendations, graph, chat
+│   └── tests/                     # Live API and chatbot regression tests
 ├── recommendation_engine/
 │   ├── eligibility.py
 │   ├── search_engine.py
 │   ├── engine.py
-│   └── engine_v2.py
+│   ├── engine_v2.py
+│   └── chatbot/                  # Parsing, context, movie queries, Ollama, explanations
 ├── graph_engine/                  # Reserved scaffold
 ├── frontend/
 │   ├── src/
@@ -335,6 +409,7 @@ The graph router imports several files from `scripts/`, including `demo_graph.py
 - Node.js 20+ and npm
 - Git
 - The validated local V2 data/model/graph artifacts and a cached semantic model
+- Ollama and the Qwen3 4B model for Nebula AI inference
 - TMDB credentials only if performing authorized metadata collection
 
 > Cloning the GitHub repository downloads the code, not the private/generated V2 artifacts. The live FastAPI backend cannot start without those files. Obtain the matching artifacts through the project maintainer or reproduce them from the project's data pipeline using the required authorized datasets. Do not commit credentials or private artifacts.
@@ -378,9 +453,21 @@ data/processed/v2/
 
 Additional validation/test ratings and historical artifacts are required for offline evaluation. The V2 loader checks movie IDs, row alignment, model configuration and the plot fingerprint; preserve the matching artifact set. The questionnaire's semantic encoder loads the locally cached pretrained model (no inference-time model download).
 
-### 4. Start FastAPI
+### 4. Start Ollama (AI assistance)
 
-From the root directory, in terminal 1:
+Install Ollama from [ollama.com](https://ollama.com/) if it is not already installed. In a new PowerShell terminal:
+
+```powershell
+ollama pull qwen3:4b-instruct-2507-q4_K_M
+ollama list
+ollama serve
+```
+
+If Ollama is already running in the background, skip `ollama serve`. Keep it bound to the local machine; do not expose the unauthenticated Ollama endpoint publicly. The model is approximately 2.5 GB on disk. The AI path gracefully falls back if unavailable.
+
+### 5. Start FastAPI
+
+From the root directory, in another terminal:
 
 ```powershell
 python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
@@ -388,13 +475,13 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8001
 
 Wait for the application startup message. Keep this terminal running.
 
-### 5. Start the React frontend
+### 6. Start the React frontend
 
-In terminal 2:
+In another terminal:
 
 ```powershell
 cd frontend
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 npm ci
 npm run dev
 ```
@@ -415,6 +502,34 @@ The website uses the live backend by default. Mock services are only used by aut
 | Backend health | http://127.0.0.1:8001/health |
 | Swagger API documentation | http://127.0.0.1:8001/docs |
 | Movie Universe | http://127.0.0.1:5173/universe |
+| Nebula AI | http://127.0.0.1:5173/chat |
+| Chat health | http://127.0.0.1:8001/chat/health |
+
+## First-run verification
+
+After starting the three local services, use a separate PowerShell terminal to verify the backend before opening the frontend:
+
+```powershell
+$health = Invoke-RestMethod "http://127.0.0.1:8001/health"
+$health | ConvertTo-Json -Depth 5
+Invoke-RestMethod "http://127.0.0.1:8001/chat/health"
+Invoke-RestMethod "http://127.0.0.1:11434/api/tags"
+Start-Process "http://127.0.0.1:5173"
+```
+
+For the documented V2 artifact snapshot, expect a healthy backend, 7,219 indexed records, an embedding shape of 7,219 × 384, and 2,825 graph candidates. The Ollama check is needed only for optional local model assistance. A successful health check does not prove recommendation relevance, so run the test suite separately.
+
+## Example user journeys
+
+| Goal | Steps | What to inspect |
+|:--|:--|:--|
+| Discover a familiar title | Search for Finding Nemo from Home or Explore; open its details | Title metadata and related movies |
+| Get recommendations without a user history | Open Find My Movie; choose Animation and an uplifting mood; submit | Ranked results and their explanations |
+| Explore relationships visually | Open Movie Universe; select Toy Story; inspect a connection and expand a non-seed node | Neighborhood changes and feature contributions |
+| Refine a natural-language search | In Nebula AI, ask for animated adventures; refine with “Under two hours” in the same conversation | Preserved preferences and eligible results |
+| Understand a recommendation | After receiving chat results, ask “Why this movie?” | The previous result's actual ranking factors, not a newly generated list |
+
+The exact movies and scores depend on the catalog, selected filters and model artifacts. If a combination is too restrictive, an empty result is valid; do not weaken eligibility or numerical constraints to populate the interface.
 
 ## API reference
 
@@ -434,6 +549,8 @@ All paths are relative to the FastAPI base URL.
 | GET | `/graph/{movie_id}` | Initial graph snapshot |
 | POST | `/graph/expand/{movie_id}` | Expand a visible branch |
 | GET | `/graph/explain?source_id=...&target_id=...` | Edge contribution explanation |
+| GET | `/chat/health` | Chat readiness and semantic cache statistics |
+| POST | `/chat/message` | Chat discovery, refinements and explanations |
 
 ### Example: questionnaire
 
@@ -453,6 +570,19 @@ Send this JSON to `POST /recommend/questionnaire` using the local Swagger UI. Op
 
 Graph expansion requires a seed ID and the IDs of all currently visible nodes. The frontend manages this state and enforces the visible-node limit.
 
+### Example: Nebula AI chat
+
+```json
+{
+  "message": "A journey through distant planets and mysterious civilizations",
+  "limit": 5,
+  "ai_assist": true,
+  "follow_up": false
+}
+```
+
+Send to `POST /chat/message`. The response includes `reply`, `session_id`, `results`, `ai` and `timings_ms`. Reuse the session ID for contextual questions; set `follow_up: true` for structured refinements. See [the chat API guide](docs/NEBULA_AI.md) for examples and limitations.
+
 ## Running tests
 
 ### Python regression and integration checks
@@ -470,7 +600,11 @@ With the FastAPI server running, test the HTTP endpoints separately:
 
 ```powershell
 python backend/tests/test_api.py
+python -m unittest backend.tests.test_chat_context backend.tests.test_chat_performance -v
+python scripts/evaluate_nebula.py
 ```
+
+The live evaluator writes `outputs/nebula_eval/evaluation.json` and `relevance_review.csv`. Keep generated reports local; the review sheet is intended for human relevance ratings.
 
 ### Frontend verification
 
@@ -483,36 +617,43 @@ npm run build
 
 The production frontend bundle is generated in `frontend/dist/`. It is excluded from Git.
 
-## Development roadmap
+## Troubleshooting
 
-| Stage | Milestone | Status |
-|:--|:--|:--|
-| 1 | Project initialization and environment setup | Complete |
-| 2 | MovieLens and TMDB data collection, preprocessing | Complete |
-| 3 | Feature engineering and semantic embeddings | Complete |
-| 4 | Recommendation engine and offline experiments | Implemented |
-| 5 | Interactive graph engine and explanations | Complete |
-| 6 | FastAPI backend and API smoke tests | Complete |
-| 7 | React frontend and full-stack integration | Merged |
-| 8 | AWS deployment | Planned |
-| 9 | Production testing and optimization | Planned |
+| Symptom | Diagnostic and resolution |
+|:--|:--|
+| Frontend reports that the API is unreachable | Verify `http://127.0.0.1:8001/health`; start FastAPI from the project root and wait for startup. Check `frontend/.env` and restart Vite after changes. |
+| npm reports missing package.json (ENOENT) | Run npm commands inside `frontend/`, not the repository root. |
+| Port 5173 is already in use | Reuse the existing frontend server or stop that terminal with Ctrl+C before restarting Vite. |
+| Missing artifact or plot fingerprint mismatch | Restore the matching V2 file set and rerun `python scripts/check_v2_engine.py`. Do not bypass provenance checks or change the expected eligibility count. |
+| Ollama is not recognized in PowerShell | Reopen the terminal after installation, then run `ollama --version`. If needed use the executable's installed path. |
+| Optional AI inference is unavailable | Check `ollama list` and `http://127.0.0.1:11434/api/tags`; make sure the configured Qwen3 model is installed. Confirm `ai.status` in the chat response. Deterministic recommendations remain available. |
+| First chat request is slower than later ones | Model loading and first semantic inference may cause cold-start latency. Compare cold and warm timings rather than treating them as the same workload. |
+| A follow-up cannot find prior results | Start a new discovery request; temporary context may have expired or been lost during a backend restart. |
+| Some posters are absent | Use browser developer tools to check the live response's `poster_url` and the image request. External image CORS restrictions can affect canvas rendering. Keep fallback visuals and follow provider image-use rules. |
 
-### Production readiness
+For an Ollama installation in the usual Windows local application directory, the following can restore its command for the current PowerShell session:
 
-Stage 8 will focus on secure artifact storage, a production API endpoint, environment-based configuration, approved CORS origins, HTTPS, resource sizing, request limits, dependency reproducibility, logging and deployment validation. The application is currently a local development project; no hosted URL is claimed.
-
-## Known limitations
-
-- Catalog coverage is bounded by collected metadata and suitability validation, not every movie in existence.
-- Historical V1 offline metrics do not establish the V2 user-facing recommendation quality.
-- Historical MovieLens users are not real application accounts; authentication and saved user histories remain future work.
-- Some poster images may be missing or fail to load. Graph canvas display uses external images, which may prevent image export.
-- Real-data tests require local artifacts excluded from Git.
-- Strict eligibility-regression assertions, fresh deployment checks and fresh V2 evaluation remain outstanding.
+```powershell
+if (Test-Path "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe") {
+    $env:Path += ";$env:LOCALAPPDATA\Programs\Ollama"
+}
+ollama --version
+```
 
 ## Contributing
 
 Contributions should be made through a feature branch and reviewed before merging into `main`. Include a description of behavior changes and test results. Do not commit API keys, private datasets, generated model files or local environment files.
+
+### Review checklist
+
+Before opening a pull request:
+
+- [ ] Changes are limited to the intended feature or documentation scope.
+- [ ] Backend eligibility and artifact checks pass when relevant files change.
+- [ ] Applicable chat regression and live API tests pass.
+- [ ] Frontend type checking, tests and production build pass for UI changes.
+- [ ] Screenshots and documentation describe actual behavior; performance claims specify the workload.
+- [ ] No API keys, local environment files, private datasets, model weights or generated outputs are staged.
 
 ## Data attribution
 

@@ -1,7 +1,9 @@
 """Runtime integration. All catalog rows are indexed; public outputs are eligibility-filtered."""
 from pathlib import Path
 from dataclasses import dataclass, field
-from collections import Counter
+from collections import Counter, OrderedDict
+from threading import Lock
+from time import monotonic
 import hashlib
 import json
 import numpy as np
@@ -75,6 +77,11 @@ class RecommendationEngine:
         for matrix in (tfidf,plot_tfidf):
             if matrix is not None and (matrix.shape[0]!=self.n or not np.isfinite(matrix.data).all()): raise ValueError('Invalid TF-IDF matrix')
         self.encoder=encoder
+        # Keep only bounded, short-lived vectors, never full recommendation results.
+        self._query_cache = OrderedDict()
+        self._query_lock = Lock()
+        self._query_hits = 0
+        self._query_misses = 0
         self._eligible={r:np.array([is_movie_eligible(row,r) for row in self.movies.to_dict('records')],dtype=bool) for r in ALLOWED_CERTIFICATIONS}
         self.options={k:normset(self.movies[c].explode().dropna().tolist()) for k,c in [('genres','genres'),('moods','mood_signals'),('languages','original_language')]}
         self.provenance='in-memory inputs; not verified against source files'
@@ -177,12 +184,38 @@ class RecommendationEngine:
         score=HYBRID_ALPHA*scale(semantic)+(1-HYBRID_ALPHA)*scale(collaborative)
         return {'method':'hybrid_0.25','results':self._records(self._rank(score,mask,top_k,tie=self.pop),score)}
 
+    def semantic_cache_info(self):
+        with self._query_lock:
+            return {"hits": self._query_hits, "misses": self._query_misses,
+                    "entries": len(self._query_cache), "capacity": 128}
+
     def _query(self,text):
-        if self.encoder is None:
-            from sentence_transformers import SentenceTransformer
-            self.encoder=SentenceTransformer(SEMANTIC_MODEL,device='cpu',local_files_only=True)
-        q=np.asarray(self.encoder.encode(text,normalize_embeddings=True,convert_to_numpy=True),dtype=np.float32)
-        if q.shape!=(384,) or not np.isfinite(q).all() or not np.isclose(np.linalg.norm(q),1,atol=1e-4): raise ValueError('Invalid query embedding')
+        # Exact prompt identity; do not conflate distinct case-sensitive text.
+        key=hashlib.sha256(text.encode("utf-8")).digest()
+        with self._query_lock:
+            now=monotonic()
+            for old_key, (expires, _) in list(self._query_cache.items()):
+                if expires <= now:
+                    del self._query_cache[old_key]
+            cached=self._query_cache.get(key)
+            if cached is not None:
+                self._query_hits += 1
+                self._query_cache.move_to_end(key)
+                q=cached[1]
+            else:
+                self._query_misses += 1
+                if self.encoder is None:
+                    from sentence_transformers import SentenceTransformer
+                    self.encoder=SentenceTransformer(SEMANTIC_MODEL,device='cpu',local_files_only=True)
+                q=np.asarray(self.encoder.encode(text,normalize_embeddings=True,convert_to_numpy=True),dtype=np.float32)
+                if q.shape!=(384,) or not np.isfinite(q).all() or not np.isclose(np.linalg.norm(q),1,atol=1e-4):
+                    raise ValueError('Invalid query embedding')
+                q=q.copy()
+                q.setflags(write=False)
+                self._query_cache[key]=(monotonic()+900,q)
+                while len(self._query_cache)>128:
+                    self._query_cache.popitem(last=False)
+        # Ranking and eligibility are still recomputed on every request.
         return np.where(self.plot_available,np.clip(self.e@q,0,1),0.)
 
     def questionnaire(self,p,top_k=10,region='IN',threshold=.25,*,relevance_floor=QUESTIONNAIRE_RELEVANCE_FLOOR):

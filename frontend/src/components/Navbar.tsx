@@ -1,7 +1,8 @@
 import React from "react";
 import { Link, NavLink } from "react-router-dom";
-import { Menu, Network, Sparkles, X } from "lucide-react";
+import { BotMessageSquare, Menu, Network, Sparkles, X } from "lucide-react";
 import { CosmicLogo } from "./CosmicLogo";
+import "./NavbarNebula.css";
 
 const NAV_ITEMS = [
   { label: "Home", to: "/" },
@@ -43,6 +44,19 @@ export function Navbar() {
         </nav>
 
         <div className="nvm-nav-actions">
+          <NavLink
+            to="/chat"
+            className="nvm-nebula-action"
+            aria-label="Nebula AI"
+            title="Nebula AI"
+            onClick={() => setMenuOpen(false)}
+          >
+            <span className="nvm-nebula-action-icon" aria-hidden="true">
+              <BotMessageSquare size={18} strokeWidth={1.9} />
+            </span>
+            <span className="nvm-nebula-action-label">Nebula AI</span>
+          </NavLink>
+
           <Link
             to="/find-movie"
             className="nvm-btn nvm-btn-primary nvm-nav-cta"
@@ -87,6 +101,14 @@ export function Navbar() {
               {item.label}
             </NavLink>
           ))}
+
+          <NavLink
+            to="/chat"
+            className="nvm-nav-link nvm-mobile-nebula-link"
+            onClick={() => setMenuOpen(false)}
+          >
+            <BotMessageSquare size={17} aria-hidden="true" /> Nebula AI
+          </NavLink>
 
           <div
             style={{
