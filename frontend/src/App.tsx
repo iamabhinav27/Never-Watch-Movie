@@ -1,5 +1,6 @@
 import React from "react";
 import { BrowserRouter, Route, Routes, useLocation } from "react-router-dom";
+import { StarfieldBackground } from "./components/CosmicBackground";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { Footer } from "./components/Footer";
 import { Navbar } from "./components/Navbar";
@@ -24,11 +25,14 @@ function ScrollToTop() {
 }
 
 export function AppRoutes() {
+  const { pathname } = useLocation();
+  const showStars = pathname !== "/";
   return (
     <div className="nvm-shell">
       <ScrollToTop />
       <Navbar />
-      <main className="nvm-main">
+      <main className={showStars ? "nvm-main nvm-main--cosmic" : "nvm-main"}>
+        {showStars && <StarfieldBackground mode={pathname === "/chat" || pathname === "/chat/" ? "chat" : "page"} />}
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/explore" element={<ExplorePage />} />

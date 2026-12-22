@@ -15,6 +15,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from "lucide-react";
+import { StarfieldBackground } from "../components/CosmicBackground";
 import { ExplanationPanel } from "../components/ExplanationPanel";
 import { GlassSearchBar } from "../components/GlassSearchBar";
 import { MoviePosterFallback } from "../components/MovieCard";
@@ -902,7 +903,14 @@ export function UniversePage() {
           </div>
 
           {/* Cytoscape Mount */}
-          <div style={{ position: "relative", flex: 1, minHeight: 0 }}>
+          <div
+            className="nvm-cosmic-graph-mount"
+            style={{
+              position: "relative", flex: 1, minHeight: 0,
+              background: "radial-gradient(circle at 50% 45%, rgba(111, 60, 255, 0.14), rgba(6, 7, 24, 0.95) 72%)",
+            }}
+          >
+            <StarfieldBackground mode="graph" />
             <div
               ref={containerRef}
               aria-label="Interactive movie relationship network powered by Cytoscape.js"
@@ -910,8 +918,8 @@ export function UniversePage() {
                 width: "100%",
                 height: "100%",
                 minHeight: 0,
-                background:
-                  "radial-gradient(circle at 50% 45%, rgba(111, 60, 255, 0.14), rgba(6, 7, 24, 0.95) 72%)",
+                position: "relative",
+                background: "transparent",
               }}
             />
             {loading && (
