@@ -1,0 +1,118 @@
+# ============================================================
+# Stage 1: Build React frontend
+# ============================================================
+
+FROM node:22-bookworm-slim AS frontend-builder
+
+WORKDIR /frontend
+
+COPY frontend/package.json frontend/package-lock.json ./
+
+RUN npm ci
+
+COPY frontend/ ./
+
+ENV VITE_API_BASE_URL=/api
+
+RUN npm run build
+
+
+# ============================================================
+# Stage 2: Python production backend
+# ============================================================
+
+FROM python:3.12-slim AS runtime
+
+WORKDIR /app
+
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    PIP_NO_CACHE_DIR=1 \
+    NVM_EMBEDDING_BACKEND=onnx \
+    NVM_AI_PROVIDER=semantic \
+    HF_HOME=/opt/hf-cache \
+    OMP_NUM_THREADS=1 \
+    OPENBLAS_NUM_THREADS=1 \
+    MKL_NUM_THREADS=1 \
+    PORT=8000
+
+
+# ============================================================
+# Install lightweight backend dependencies
+# ============================================================
+
+COPY requirements-deploy.txt .
+
+RUN pip install --no-cache-dir \
+    -r requirements-deploy.txt
+
+
+# ============================================================
+# Create non-root application user
+# ============================================================
+
+RUN useradd --create-home --uid 10001 nvm \
+    && mkdir -p /opt/hf-cache \
+    && chown nvm:nvm /opt/hf-cache
+
+USER nvm
+
+
+# ============================================================
+# Download quantized ONNX model during image build
+# ============================================================
+
+RUN python -c "from huggingface_hub import hf_hub_download; r='sentence-transformers/all-MiniLM-L6-v2'; hf_hub_download(r,'onnx/model_quint8_avx2.onnx'); hf_hub_download(r,'tokenizer.json')"
+
+ENV HF_HUB_OFFLINE=1
+
+
+# ============================================================
+# Copy backend application
+# ============================================================
+
+COPY --chown=nvm:nvm backend/ ./backend/
+
+COPY --chown=nvm:nvm recommendation_engine/ \
+    ./recommendation_engine/
+
+
+# ============================================================
+# Copy graph engine dependencies
+# ============================================================
+
+COPY --chown=nvm:nvm \
+    scripts/demo_graph.py \
+    scripts/graph_expand_v2.py \
+    scripts/compare_graph_weights.py \
+    scripts/graph_v3.py \
+    scripts/finalize_stage5.py \
+    ./scripts/
+
+
+# ============================================================
+# Copy compiled React frontend
+# ============================================================
+
+COPY --from=frontend-builder \
+    --chown=nvm:nvm \
+    /frontend/dist \
+    /app/frontend/dist
+
+
+# ============================================================
+# Production health check
+# ============================================================
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s \
+    --start-period=120s --retries=3 \
+    CMD python -c "import os, urllib.request; urllib.request.urlopen('http://127.0.0.1:' + os.environ.get('PORT','8000') + '/health', timeout=5)"
+
+
+# ============================================================
+# Start unified application
+# ============================================================
+
+CMD ["sh", "-c", "exec python -m uvicorn backend.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]
