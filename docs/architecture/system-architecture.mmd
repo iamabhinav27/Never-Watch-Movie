@@ -1,109 +1,130 @@
-%% GitDiagram-inspired repository architecture — updated for Stage 8
-flowchart TD
-
+flowchart LR
     Viewer(("Viewer"))
-
-    subgraph Frontend["Discovery frontend · React + TypeScript"]
-        App["Application routes<br/>App.tsx"]
-        Search["Title search and results<br/>GlassSearchBar / SearchResultsPage"]
-        Questionnaire["Preference questionnaire and results<br/>QuestionnairePage / RecommendationResultsPage"]
-        Universe["Movie Universe explorer<br/>UniversePage.tsx"]
-        ChatUI["Nebula AI chat<br/>ChatPage.tsx"]
-        Cards["Movie cards and details<br/>MovieCard / MovieDetailsPage"]
-        Explanation["Graph explanations<br/>ExplanationPanel.tsx"]
-        Context["Live API context<br/>ApiModeContext.tsx"]
-        Client["Movie API client<br/>liveMovieApi.ts"]
-        Contract["API contract and movie types<br/>movieApi.ts / movie.ts"]
-        ChatClient["Chat HTTP client<br/>chatApi.ts"]
-        Canvas["Cytoscape.js graph renderer"]
+    subgraph FE["Discovery Frontend · React + TypeScript"]
+        App["Application Routes<br/>App.tsx"]
+        Home["Landing Page<br/>HomePage.tsx"]
+        Explore["Movie Explorer<br/>ExplorePage.tsx"]
+        Search["Title Search<br/>SearchResultsPage.tsx"]
+        Form["AI Questionnaire<br/>QuestionnairePage.tsx"]
+        Results["Ranked Recommendations<br/>RecommendationResultsPage.tsx"]
+        Universe["Movie Universe<br/>UniversePage.tsx"]
+        ChatUI["Nebula AI<br/>ChatPage.tsx"]
+        Card["Movie Presentation<br/>MovieCard.tsx"]
+        Explanation["Connection Explanations<br/>ExplanationPanel.tsx"]
+        Context["API Context<br/>ApiModeContext.tsx"]
+        Client["Live API Client<br/>liveMovieApi.ts"]
+        ChatClient["Chat Client<br/>chatApi.ts"]
+        Types["API Contracts & Types<br/>movieApi.ts / movie.ts"]
     end
-
-    subgraph API["Backend · FastAPI"]
-        Main["API application and startup<br/>backend/main.py"]
-        Movies["Movie and search router<br/>routers/movies.py"]
-        Recs["Recommendation router<br/>routers/recommendations.py"]
-        Graph["Graph router and GraphService<br/>routers/graph.py"]
-        Chat["Nebula AI router<br/>routers/chat.py"]
+    subgraph API["Backend API · FastAPI"]
+        Main["FastAPI Application<br/>backend/main.py"]
+        Movies["Movie Endpoints<br/>movies.py"]
+        Recommend["Recommendation Endpoints<br/>recommendations.py"]
+        Graph["Graph Endpoints & GraphService<br/>graph.py"]
+        Chat["Nebula AI Endpoints<br/>chat.py"]
     end
-
-    subgraph AI["Nebula AI · recommendation_engine/chatbot"]
-        Parse["Deterministic preference parser<br/>intent_parser.py"]
-        Session["Bounded conversation context<br/>conversation.py"]
-        Queries["Catalog queries and comparisons<br/>movie_queries.py"]
-        Why["Grounded why / why-not explanations<br/>recommendation_explanation.py"]
-        Assist["Validated genre and mood inference<br/>ollama_intent.py"]
-        LLM["Local Ollama · Qwen3 4B Instruct<br/>Quantized Q4_K_M"]
+    subgraph ML["Recommendation Domain"]
+        Loader["V2 Artifact Loader<br/>engine_v2.py"]
+        Engine["Shared Recommendation Engine<br/>engine.py"]
+        Index["Title Search Index<br/>search_engine.py"]
+        Policy["Regional Eligibility<br/>eligibility.py"]
+        Content["Content-Based Filtering"]
+        Similarity["Semantic Similarity"]
+        Collaborative["Collaborative Filtering"]
+        Hybrid["Hybrid Ranking"]
+        Preferences["Preference Modeling"]
     end
-
-    subgraph Engine["Recommendation domain · Python ML"]
-        V2["V2 artifact loader and validation<br/>engine_v2.py"]
-        Core["Shared recommendation engine<br/>engine.py"]
-        Index["Title search index<br/>search_engine.py"]
-        Policy["Regional suitability policy<br/>eligibility.py"]
-        Content["Content-based and semantic scoring"]
-        CF["Collaborative and hybrid ranking"]
-        Pref["Questionnaire preference scoring"]
+    subgraph GE["Movie Graph Engine"]
+        GraphLoad["Validated Neighbor Loading<br/>demo_graph.py"]
+        Builder["Neighborhood Builder<br/>graph_expand_v2.py"]
+        Weight["Similarity & Collection Boost<br/>compare_graph_weights.py / graph_v3.py"]
+        Traversal["Expansion & Explanations<br/>finalize_stage5.py"]
     end
-
-    subgraph GraphDomain["Movie graph · runtime scripts"]
-        Build["Neighborhood payloads<br/>graph_expand_v2.py"]
-        Load["Validated graph loading<br/>demo_graph.py"]
-        Weights["Graph weighting and collection boost<br/>compare_graph_weights.py / graph_v3.py"]
-        Traverse["Snapshot, expansion and explanations<br/>finalize_stage5.py"]
+    subgraph AI["Nebula AI · Conversational Discovery"]
+        Parser["Preference Parser<br/>intent_parser.py"]
+        Semantic["Semantic Intent Inference<br/>semantic_intent.py"]
+        Encoder["Quantized MiniLM Encoder<br/>onnx_encoder.py"]
+        Session["Conversation Context<br/>conversation.py"]
+        Queries["Movie Queries & Comparisons<br/>movie_queries.py"]
+        CatalogQ["Catalog Questions<br/>catalog_questions.py"]
+        ExplainAI["Recommendation Explanations<br/>recommendation_explanation.py"]
+        Ollama["Optional Local Ollama<br/>ollama_intent.py"]
     end
-
-    subgraph Data["Local V2 artifacts · data/processed/v2"]
-        Catalog["Movie metadata and index<br/>7,219 stored movies"]
-        Features["TF-IDF matrices and plot embeddings<br/>7,219 × 384"]
-        Ratings["MovieLens training ratings<br/>76,229 interactions"]
-        Neighbors["Validated IN graph<br/>2,825 eligible candidates"]
+    subgraph Data["Persistent Data · data/processed/v2"]
+        Catalog["Movie Catalog & Index"]
+        Embeddings["384-D Plot Embeddings"]
+        Ratings["MovieLens Training Ratings"]
+        TFIDF["TF-IDF Feature Matrices"]
+        Neighbors["Validated Graph Neighbors"]
     end
-
     Viewer --> App
-    App --> Search & Questionnaire & Universe & ChatUI & Cards
-    Search & Questionnaire --> Cards
-    Universe --> Canvas & Explanation
-    Search & Questionnaire & Universe & Cards --> Context
+    App --> Home
+    App --> Explore
+    App --> Search
+    App --> Form
+    App --> Results
+    App --> Universe
+    App --> ChatUI
+    Explore --> Card
+    Search --> Card
+    Results --> Card
+    Universe --> Explanation
+    Home --> Context
+    Explore --> Context
+    Search --> Context
+    Form --> Context
+    Results --> Context
+    Universe --> Context
     Context --> Client
-    Client --> Contract
+    Client --> Types
     ChatUI --> ChatClient
-    Context -.->|"base URL"| ChatClient
     Client -->|"REST / JSON"| Main
-    ChatClient -->|"POST /chat/message"| Main
-
-    Main --> Movies & Recs & Graph & Chat
-    Main -->|"loads at startup"| V2
-    V2 --> Core
-    V2 -->|"validates and loads"| Catalog & Features & Ratings
-    Movies --> Index
-    Recs --> Core
-    Graph --> Core
-    Graph --> Build & Load & Traverse & Weights
-    Load --> Neighbors
-    Graph --> Policy
+    ChatClient -->|"POST /api/chat/message"| Main
+    Main --> Movies
+    Main --> Recommend
+    Main --> Graph
+    Main --> Chat
+    Main -->|"Startup initialization"| Loader
+    Loader -->|"Extends"| Engine
+    Movies --> Engine
+    Recommend --> Engine
+    Engine --> Index
+    Engine --> Policy
+    Engine --> Content
+    Engine --> Similarity
+    Engine --> Collaborative
+    Engine --> Hybrid
+    Engine --> Preferences
     Index --> Policy
-    Core --> Index & Policy & Content & CF & Pref
-
-    Chat --> Parse & Session & Queries & Why
-    Chat -->|"optional AI assistance"| Assist
-    Assist <-->|"validated label inference"| LLM
-    Chat -->|"eligible ranked results"| Core
-    Chat --> Policy
-    Queries --> Index & Core
-    Why --> Session & Core
-
-    classDef toneNeutral fill:#3c425a,stroke:#575f7c,stroke-width:1.5px,color:#f2f1f7
-    classDef toneBlue fill:#3c425a,stroke:#575f7c,stroke-width:1.5px,color:#f2f1f7
-    classDef toneAmber fill:#50443d,stroke:#6f5a49,stroke-width:1.5px,color:#f2f1f7
-    classDef toneMint fill:#354a48,stroke:#4d6860,stroke-width:1.5px,color:#f2f1f7
-    classDef toneRose fill:#503c4d,stroke:#715468,stroke-width:1.5px,color:#f2f1f7
-    classDef toneIndigo fill:#48405e,stroke:#65577f,stroke-width:1.5px,color:#f2f1f7
-    classDef toneTeal fill:#30464d,stroke:#49666e,stroke-width:1.5px,color:#f2f1f7
-
-    class Viewer toneNeutral
-    class App,Search,Questionnaire,Universe,ChatUI,Cards,Explanation,Context,Client,Contract,ChatClient,Canvas toneBlue
-    class Main,Movies,Recs,Graph,Chat toneAmber
-    class Parse,Session,Queries,Why,Assist,LLM toneIndigo
-    class V2,Core,Index,Policy,Content,CF,Pref toneMint
-    class Build,Load,Weights,Traverse toneRose
-    class Catalog,Features,Ratings,Neighbors toneTeal
+    Graph --> Engine
+    Graph --> GraphLoad
+    Graph --> Builder
+    Graph --> Weight
+    Graph --> Traversal
+    GraphLoad --> Neighbors
+    Chat --> Parser
+    Chat --> Semantic
+    Chat --> Session
+    Chat --> Queries
+    Chat --> CatalogQ
+    Chat --> ExplainAI
+    Semantic -->|"Query embeddings"| Engine
+    Engine --> Encoder
+    Chat -.->|"Optional local provider"| Ollama
+    Chat -->|"Preference ranking"| Engine
+    Loader --> Catalog
+    Loader --> Embeddings
+    Loader --> Ratings
+    Loader --> TFIDF
+    classDef fe fill:#dbeafe,stroke:#2563eb,stroke-width:1.5px,color:#172033
+    class App,Home,Explore,Search,Form,Results,Universe,ChatUI,Card,Explanation,Context,Client,ChatClient,Types fe
+    classDef api fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#172033
+    class Main,Movies,Recommend,Graph,Chat api
+    classDef ml fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#172033
+    class Loader,Engine,Index,Policy,Content,Similarity,Collaborative,Hybrid,Preferences ml
+    classDef ge fill:#ffe4e6,stroke:#e11d48,stroke-width:1.5px,color:#172033
+    class GraphLoad,Builder,Weight,Traversal ge
+    classDef ai fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#172033
+    class Parser,Semantic,Encoder,Session,Queries,CatalogQ,ExplainAI,Ollama ai
+    classDef data fill:#ccfbf1,stroke:#0f766e,stroke-width:1.5px,color:#172033
+    class Catalog,Embeddings,Ratings,TFIDF,Neighbors data

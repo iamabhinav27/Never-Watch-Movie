@@ -1,0 +1,34 @@
+flowchart TD
+    GH(("GitHub Repository"))
+    User(("Public User"))
+    subgraph Build["Multi-stage Docker Build"]
+        Docker["Dockerfile.deploy"]
+        Front["Node.js 22<br/>React + TypeScript Build"]
+        Back["Python 3.12<br/>FastAPI + ML Dependencies"]
+        Model["Quantized MiniLM<br/>ONNX model & tokenizer"]
+        Image["Unified Production Image"]
+    end
+    subgraph Railway["Railway Cloud"]
+        Server["Uvicorn · Single Worker"]
+        Static["Compiled React Frontend"]
+        Rest["FastAPI REST Endpoints"]
+        Health["Health Check · /health"]
+        Volume["Persistent Volume<br/>Catalog, Embeddings, Ratings, Graph"]
+    end
+    GH --> Docker
+    Docker --> Front
+    Docker --> Back
+    Docker --> Model
+    Front --> Image
+    Back --> Image
+    Model --> Image
+    Image --> Server
+    Server --> Static
+    Server --> Rest
+    Server --> Health
+    Rest -->|"Reads artifacts"| Volume
+    User -->|"HTTPS"| Server
+    classDef build fill:#e0e7ff,stroke:#4f46e5,stroke-width:1.5px,color:#172033
+    class Docker,Front,Back,Model,Image build
+    classDef railway fill:#dcfce7,stroke:#16a34a,stroke-width:1.5px,color:#172033
+    class Server,Static,Rest,Health,Volume railway

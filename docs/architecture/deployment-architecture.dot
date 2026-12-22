@@ -1,0 +1,34 @@
+digraph G {
+graph [rankdir=TB, bgcolor="#ffffff", pad=0.3, nodesep=0.25, ranksep=0.6, splines=polyline, compound=true, newrank=true, fontname="DejaVu Sans", fontsize=24, labelloc=t, label="Never Watch Movie · Production Deployment"];
+node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=12, margin="0.13,0.09", fontcolor="#172033", penwidth=1.4];
+edge [color="#64748b", arrowsize=0.65, fontname="DejaVu Sans", fontsize=9];
+"GH" [label="GitHub Repository",shape=oval,fillcolor="#f1f5f9",color="#475569"];
+"User" [label="Public User",shape=oval,fillcolor="#f1f5f9",color="#475569"];
+subgraph cluster_Build { label="Multi-stage Docker Build"; color="#4f46e5"; bgcolor="#f8fafc"; style="rounded"; penwidth=1.6; fontsize=16; fontname="DejaVu Sans"; margin=20;
+"Docker" [label="Dockerfile.deploy",fillcolor="#e0e7ff",color="#4f46e5"];
+"Front" [label="Node.js 22\nReact + TypeScript Build",fillcolor="#e0e7ff",color="#4f46e5"];
+"Back" [label="Python 3.12\nFastAPI + ML Dependencies",fillcolor="#e0e7ff",color="#4f46e5"];
+"Model" [label="Quantized MiniLM\nONNX model & tokenizer",fillcolor="#e0e7ff",color="#4f46e5"];
+"Image" [label="Unified Production Image",fillcolor="#e0e7ff",color="#4f46e5"];
+}
+subgraph cluster_Railway { label="Railway Cloud"; color="#16a34a"; bgcolor="#f8fafc"; style="rounded"; penwidth=1.6; fontsize=16; fontname="DejaVu Sans"; margin=20;
+"Server" [label="Uvicorn · Single Worker",fillcolor="#dcfce7",color="#16a34a"];
+"Static" [label="Compiled React Frontend",fillcolor="#dcfce7",color="#16a34a"];
+"Rest" [label="FastAPI REST Endpoints",fillcolor="#dcfce7",color="#16a34a"];
+"Health" [label="Health Check · /health",fillcolor="#dcfce7",color="#16a34a"];
+"Volume" [label="Persistent Volume\nCatalog, Embeddings, Ratings, Graph",fillcolor="#dcfce7",color="#16a34a"];
+}
+"GH" -> "Docker" [label="",style=solid];
+"Docker" -> "Front" [label="",style=solid];
+"Docker" -> "Back" [label="",style=solid];
+"Docker" -> "Model" [label="",style=solid];
+"Front" -> "Image" [label="",style=solid];
+"Back" -> "Image" [label="",style=solid];
+"Model" -> "Image" [label="",style=solid];
+"Image" -> "Server" [label="",style=solid];
+"Server" -> "Static" [label="",style=solid];
+"Server" -> "Rest" [label="",style=solid];
+"Server" -> "Health" [label="",style=solid];
+"Rest" -> "Volume" [label="Reads artifacts",style=solid];
+"User" -> "Server" [label="HTTPS",style=solid];
+}
