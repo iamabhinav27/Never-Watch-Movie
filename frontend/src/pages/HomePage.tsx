@@ -1,4 +1,5 @@
 import React from "react";
+import { GalaxyBackground } from "../components/CosmicBackground";
 import { GenreMarquee } from "../components/GenreMarquee";
 import { Link } from "react-router-dom";
 import { ArrowRight, Compass, Network, Search, Sparkles } from "lucide-react";
@@ -74,6 +75,7 @@ export function HomePage() {
     <div>
       {/* Hero Section (Astronomy Club Dark Nebula + AI App Builder Glass Composer) */}
       <section className="nvm-hero nvm-home-hero">
+        <GalaxyBackground />
         <div className="nvm-orbits" aria-hidden="true">
           <svg style={{ left: "44%", top: "-38%", width: "74vw", height: "74vw", minWidth: 480 }} viewBox="0 0 100 100" fill="none">
             <g className="nvm-orbit-spin">
@@ -391,7 +393,7 @@ export function HomePage() {
         .nvm-home-hero .nvm-home-wordmark {
           height: clamp(62px, 9vw, 115px);
           margin-bottom: clamp(14px, 2vw, 24px);
-          background: #03040c;
+          background: transparent;
         }
         .nvm-home-wordmark .nvm-bubble-canvas {
           filter: drop-shadow(0 0 1px #d6c7ff) drop-shadow(0 0 6px rgba(151, 113, 255, 0.26));

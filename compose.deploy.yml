@@ -1,0 +1,29 @@
+services:
+  nvm-api:
+
+    build:
+      context: .
+      dockerfile: Dockerfile.deploy
+
+    container_name: never-watch-movie-api
+
+    ports:
+      - "127.0.0.1:8004:8000"
+
+    environment:
+      PORT: "8000"
+
+      NVM_EMBEDDING_BACKEND: onnx
+
+      NVM_AI_PROVIDER: semantic
+
+    volumes:
+      - ./data/processed/v2:/app/data/processed/v2:ro
+
+    mem_limit: 512m
+
+    memswap_limit: 512m
+
+    cpus: 1.0
+
+    restart: unless-stopped

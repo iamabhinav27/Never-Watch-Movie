@@ -1,4 +1,5 @@
 """Runtime integration. All catalog rows are indexed; public outputs are eligibility-filtered."""
+import os
 from pathlib import Path
 from dataclasses import dataclass, field
 from collections import Counter, OrderedDict
@@ -189,34 +190,91 @@ class RecommendationEngine:
             return {"hits": self._query_hits, "misses": self._query_misses,
                     "entries": len(self._query_cache), "capacity": 128}
 
-    def _query(self,text):
-        # Exact prompt identity; do not conflate distinct case-sensitive text.
-        key=hashlib.sha256(text.encode("utf-8")).digest()
+    def query_embedding(self, text):
+        key = hashlib.sha256(text.encode("utf-8")).digest()
+
         with self._query_lock:
-            now=monotonic()
+            now = monotonic()
+
             for old_key, (expires, _) in list(self._query_cache.items()):
                 if expires <= now:
                     del self._query_cache[old_key]
-            cached=self._query_cache.get(key)
+
+            cached = self._query_cache.get(key)
+
             if cached is not None:
                 self._query_hits += 1
                 self._query_cache.move_to_end(key)
-                q=cached[1]
+                q = cached[1]
+
             else:
                 self._query_misses += 1
+
                 if self.encoder is None:
-                    from sentence_transformers import SentenceTransformer
-                    self.encoder=SentenceTransformer(SEMANTIC_MODEL,device='cpu',local_files_only=True)
-                q=np.asarray(self.encoder.encode(text,normalize_embeddings=True,convert_to_numpy=True),dtype=np.float32)
-                if q.shape!=(384,) or not np.isfinite(q).all() or not np.isclose(np.linalg.norm(q),1,atol=1e-4):
-                    raise ValueError('Invalid query embedding')
-                q=q.copy()
+
+                    backend = os.getenv(
+                        "NVM_EMBEDDING_BACKEND", "torch"
+                    ).strip().lower()
+
+                    if backend == "onnx":
+                        from .onnx_encoder import ONNXEncoder
+
+                        self.encoder = ONNXEncoder()
+
+                    elif backend == "torch":
+                        from sentence_transformers import SentenceTransformer
+
+                        self.encoder = SentenceTransformer(
+                            SEMANTIC_MODEL,
+                            device="cpu",
+                            local_files_only=True
+                        )
+
+                    else:
+                        raise ValueError(
+                            f"Unsupported embedding backend: {backend}"
+                        )
+
+                q = np.asarray(
+                    self.encoder.encode(
+                        text,
+                        normalize_embeddings=True,
+                        convert_to_numpy=True
+                    ),
+                    dtype=np.float32
+                )
+
+                if (
+                    q.shape != (384,)
+                    or not np.isfinite(q).all()
+                    or not np.isclose(
+                        np.linalg.norm(q), 1, atol=1e-4
+                    )
+                ):
+                    raise ValueError("Invalid query embedding")
+
+                q = q.copy()
                 q.setflags(write=False)
-                self._query_cache[key]=(monotonic()+900,q)
-                while len(self._query_cache)>128:
+
+                self._query_cache[key] = (
+                    monotonic() + 900,
+                    q
+                )
+
+                while len(self._query_cache) > 128:
                     self._query_cache.popitem(last=False)
-        # Ranking and eligibility are still recomputed on every request.
-        return np.where(self.plot_available,np.clip(self.e@q,0,1),0.)
+
+        return q
+
+    def _query(self, text):
+        q = self.query_embedding(text)
+
+        # Ranking and eligibility are recomputed on every request.
+        return np.where(
+            self.plot_available,
+            np.clip(self.e @ q, 0, 1),
+            0.0
+        )
 
     def questionnaire(self,p,top_k=10,region='IN',threshold=.25,*,relevance_floor=QUESTIONNAIRE_RELEVANCE_FLOOR):
         if not isinstance(relevance_floor,(int,float)) or not 0<=relevance_floor<=1: raise ValueError('Invalid preference relevance floor')

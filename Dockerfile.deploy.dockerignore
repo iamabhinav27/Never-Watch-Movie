@@ -1,0 +1,62 @@
+# Exclude everything unless explicitly required
+**
+
+# Deployment configuration
+!Dockerfile.deploy
+!requirements-deploy.txt
+
+# Backend
+!backend/
+!backend/**
+
+# Recommendation engine
+!recommendation_engine/
+!recommendation_engine/**
+
+# Frontend
+!frontend/
+!frontend/**
+
+# Required graph scripts
+!scripts/
+!scripts/demo_graph.py
+!scripts/graph_expand_v2.py
+!scripts/compare_graph_weights.py
+!scripts/graph_v3.py
+!scripts/finalize_stage5.py
+
+# Exclude credentials and environment files
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+
+# Python generated files
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.venv/
+**/venv/
+
+# Frontend generated files
+**/node_modules/
+**/dist/
+**/coverage/
+**/.npmrc
+
+# Private and generated artifacts
+data/
+outputs/
+**/*.joblib
+**/*.pkl
+**/*.npy
+**/*.npz
+**/*.pt
+**/*.pth
+
+# Development files
+**/.git/
+**/.vscode/
+**/.idea/
+**/*.log
+**/*.bak
